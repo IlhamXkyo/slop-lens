@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SlopLens — Anti-Slop Stylometrics & Heuristic AI Linter</title>
+  <title>SlopLens: Anti-Slop Stylometrics &amp; Heuristic AI Linter</title>
   <meta name="description" content="Real-time anti-slop stylometric inspector, burstiness analyzer, and heuristic AI writing detector based on 2026 model patterns.">
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -136,7 +136,7 @@
         </div>
 
         <div class="metric-box" id="dashBox">
-          <div class="metric-label">Em/En Dasushes</div>
+          <div class="metric-label">Em/En Dashes</div>
           <div class="metric-value" id="dashCountVal">0</div>
           <div class="metric-status" id="dashStatus">Zero Compliant</div>
         </div>
@@ -144,7 +144,7 @@
         <div class="metric-box" id="colonBox">
           <div class="metric-label">Colon Density</div>
           <div class="metric-value" id="colonDensityVal">0.0</div>
-          <div class="metric-status" id="colonStatus">Normal (<2.5/300w)</div>
+          <div class="metric-status" id="colonStatus">Normal (&lt;2.5/300w)</div>
         </div>
       </div>
 
@@ -154,8 +154,9 @@
           <span class="visualizer-title">Sentence Length Distribution (Burstiness Waveform)</span>
           <span class="visualizer-tip">Hover bars to view length</span>
         </div>
-        <div class="canvas-container">
+        <div class="canvas-container" style="position: relative;">
           <canvas id="cadenceCanvas" width="500" height="90"></canvas>
+          <div id="canvasTooltip" class="canvas-tooltip" hidden></div>
         </div>
         <div class="canvas-legend">
           <span class="legend-indicator dot-short">Short (≤6w)</span>

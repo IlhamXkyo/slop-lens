@@ -1,84 +1,61 @@
 # SlopLens
 
-Real-time stylometric inspector and heuristic AI writing linter. Detects structural patterns, low burstiness, formulaic transitions, and vocabulary tells characteristic of LLM output.
+Client-side stylometric linter that checks prose for common LLM writing patterns: sentence-length uniformity, low burstiness, formulaic transitions, banned em/en dashes, and high-frequency buzzwords (English and Bahasa Indonesia).
 
-Zero dependencies. Runs in any modern web browser directly from disk or GitHub Pages.
+Zero runtime dependencies. Pure HTML, CSS, JavaScript ES modules, and Canvas 2D.
 
----
+Live demo: https://ilhamxkyo.github.io/slop-lens/
 
-## What SlopLens Checks
+## What It Checks
 
-Statistical AI detectors rely on stylometrics, perplexity, and sentence length variance. SlopLens runs these audits directly in your browser:
+- **17-23 Word Cadence Runs**: flags sequences of 3 or more consecutive sentences inside the 17-23 word range.
+- **Burstiness (CV)**: calculates sentence length standard deviation divided by mean length (`CV`).
+- **Paragraph Opener Monotony**: flags paragraphs where half or more sentences open with formulaic starters (`The`, `This`, `It`, `In`, `Namun`, `Dengan`, `Oleh karena itu`).
+- **Em/En Dash and Colon Density**: detects all em dashes and en dashes and reports colons per 300 words.
+- **Lexicon and Phrase Rules**: highlights overused English and Bahasa Indonesia puffers, analytical verbs, abstract nouns, and formulaic phrases.
+- **Canvas Burstiness Waveform**: hover any bar to inspect the sentence index, word count, and trap status.
 
-### 1. The 17-23 Word Cadence Trap
-LLM text frequently clusters in uniform 18-24 word sentences. SlopLens monitors sentence runs and flags any sequence where three or more consecutive sentences land inside the 17-23 word band.
+## Run Locally
 
-### 2. Burstiness & Length Variance
-Human writing mixes brief fragments with winding compound thoughts. The analyzer measures the sentence length standard deviation and coefficient of variation (CV):
-- **CV ≥ 0.50**: Natural human rhythm.
-- **CV < 0.35**: Monotonous distribution common in unedited model drafts.
-- **Bimodal Alternation**: Detects mechanical alternating between very short (<7 words) and long (>25 words) clauses.
+Because `index.html` loads ES modules (`<script type="module" src="js/app.js">`), modern browsers block direct `file://` access due to CORS. Serve the folder over HTTP:
 
-### 3. Sentence Opener Monotony
-Checks whether more than half of the sentences in a paragraph open with "The", "This", "It", or "In".
-
-### 4. Dash & Colon Density
-- **Em Dash and En Dash**: Zero-dash rule enforcement. Highlights em dashes (`—`) and en dashes (`–`) with instant conversion tools.
-- **Colon Density**: Flags elevated colon frequencies (over 2.5 per 300 words).
-
-### 5. High-Frequency Lexicon Tells
-- **Significance Puffers**: pivotal, crucial, vital, transformative, profound, testament, enduring, paramount.
-- **Analytical Verbs**: underscore, showcase, foster, delve, embark, leverage, facilitate, utilize.
-- **Poetic Abstractions**: tapestry, landscape, realm, paradigm, nexus, interplay, mosaic.
-- **Promotional Adverbs & Adjectives**: vibrant, seamless, innovative, dynamic, cutting-edge, meticulous.
-- **2026 Model Signatures**: "ensuring" as structural padding, "plays a crucial role in", "inherent tensions", and "in essence".
-- **Bahasa Indonesia AI Slop**: menelisik, lanskap, fondasi krusial, merupakan bukti nyata, di tengah pesatnya perkembangan.
-
----
-
-## Getting Started
-
-No build steps, bundlers, or package managers required.
-
-### Run Locally
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/IlhamXkyo/slop-lens.git
-   cd slop-lens
-   ```
-
-2. Open `index.html` in your web browser:
-   - On Windows: double click `index.html` or run `start index.html` in PowerShell.
-   - On macOS: `open index.html`.
-   - On Linux: `xdg-open index.html`.
-
-Or serve it with any static server:
 ```bash
+git clone https://github.com/IlhamXkyo/slop-lens.git
+cd slop-lens
 python -m http.server 8000
-# or
-npx serve .
 ```
 
----
+Then open `http://localhost:8000`.
 
-## File Structure
+## Project Structure
 
-```
+```text
 slop-lens/
-├── index.html        # Interactive workbench markup and dual-layer layout
-├── styles.css        # CSS variables, dark/light theme, typography
-├── app.js            # Controller, canvas visualizer, quick fixes
-├── analyzer.js       # Statistical engine (burstiness, CV, traps, scoring)
-├── dictionary.js     # Categorized lexicons, regex rules, suggestions
-├── samples.js        # Benchmark sample texts (GPT-5, Claude, Human, ID)
-├── DESIGN.md         # Design system specification
-├── LICENSE           # MIT License
-└── README.md         # Documentation
+  index.html         # Workbench markup
+  css/styles.css     # Theme tokens, dark/light mode, responsive layout
+  js/app.js          # UI controller, backdrop highlighter, canvas tooltip
+  js/analyzer.js     # Stylometric scoring engine
+  js/dictionary.js   # English and Indonesian lexicon/phrase rules
+  js/samples.js      # Built-in comparison samples
+  tests/             # Node test suite for js/analyzer.js
+  DESIGN.md          # Visual design notes
+  LICENSE            # MIT License
 ```
 
----
+## Tests
+
+```bash
+npm test
+```
+
+## Limitations
+
+- Heuristic scoring cannot prove whether text was written by a human or an LLM. Technical writing, legal text, and non-native prose can score low due to consistent sentence length or formal connectives.
+- Vocabulary rules support one-click word replacement. Phrase and punctuation rules display editorial notes instead of auto-replacing prose.
+- `Strip Dashes` applies a blanket comma replacement; review numeric ranges and clause breaks manually after stripping.
+- Overlapping lexicon and phrase matches (for example `crucial` inside `plays a crucial role in`) are both deducted from the score even though only one highlight span is rendered.
+- All analysis runs locally in the browser; no text is uploaded.
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details.
+MIT. See [LICENSE](LICENSE).

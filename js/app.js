@@ -25,6 +25,10 @@ class SlopLensApp {
     this.clearBtn = document.getElementById('clearBtn');
     this.themeToggleBtn = document.getElementById('themeToggleBtn');
     this.cadenceCanvas = document.getElementById('cadenceCanvas');
+    this.canvasTooltip = document.getElementById('canvasTooltip');
+    this.barRects = [];
+    this.copyTimer = null;
+    this.copyOrigHtml = null;
 
     // Statusbar Elements
     this.wordCountStat = document.getElementById('wordCountStat');
@@ -116,6 +120,14 @@ class SlopLensApp {
       if (this.currentAnalysis) {
         this.renderCanvasWaveform(this.currentAnalysis.cadence.sentences);
       }
+    });
+
+    // Canvas hover tooltip
+    this.cadenceCanvas.addEventListener('mousemove', (e) => {
+      this.handleCanvasHover(e);
+    });
+    this.cadenceCanvas.addEventListener('mouseleave', () => {
+      if (this.canvasTooltip) this.canvasTooltip.hidden = true;
     });
   }
 
@@ -246,13 +258,18 @@ class SlopLensApp {
   renderCanvasWaveform(sentences) {
     const canvas = this.cadenceCanvas;
     const ctx = canvas.getContext('2d');
-    const width = canvas.parentElement.clientWidth - 16;
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const width = Math.max(120, canvas.parentElement.clientWidth - 16);
     const height = 90;
 
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     ctx.clearRect(0, 0, width, height);
+    this.barRects = [];
 
     if (sentences.length === 0) {
       ctx.fillStyle = '#6b7280';
@@ -272,6 +289,8 @@ class SlopLensApp {
       const x = totalSpacing + i * (barWidth + totalSpacing);
       const barHeight = Math.max(4, (s.wordCount / maxWords) * maxBarHeight);
       const y = height - padding - barHeight;
+
+      this.barRects.push({ x, y, width: barWidth, height: barHeight, index: i, wordCount: s.wordCount, isTrap: s.isTrap });
 
       // Color coding based on cadence classification
       if (s.isTrap) {
@@ -299,6 +318,22 @@ class SlopLensApp {
     ctx.fillRect(0, yTrapTop, width, Math.max(1, yTrapBottom - yTrapTop));
   }
 
+  handleCanvasHover(e) {
+    if (!this.canvasTooltip || this.barRects.length === 0) return;
+    const rect = this.cadenceCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const hit = this.barRects.find(b => mx >= b.x - 2 && mx <= b.x + b.width + 2);
+    if (!hit) {
+      this.canvasTooltip.hidden = true;
+      return;
+    }
+    const tag = hit.isTrap ? ' [trap]' : '';
+    this.canvasTooltip.textContent = `Sentence ${hit.index + 1}: ${hit.wordCount} words${tag}`;
+    this.canvasTooltip.style.left = `${hit.x + hit.width / 2 + 8}px`;
+    this.canvasTooltip.style.top = `${Math.max(24, hit.y + 8)}px`;
+    this.canvasTooltip.hidden = false;
+  }
+
   renderViolationsTab(violations) {
     if (violations.length === 0) {
       this.violationsList.innerHTML = `
@@ -311,6 +346,15 @@ class SlopLensApp {
 
     let html = '';
     violations.forEach(v => {
+      // Only vocabulary rules carry direct word replacements; phrase/punctuation suggestions are editorial guidance
+      const canAutoReplace = v.type === 'vocabulary';
+      const firstSuggest = v.suggest.split(',')[0].trim();
+      const actionHtml = canAutoReplace
+        ? `<span class="control-label">Suggested:</span>
+            <button class="replace-chip" data-index="${v.index}" data-len="${v.length}" data-suggest="${this.escapeHtml(firstSuggest)}">
+              Use "${this.escapeHtml(firstSuggest)}"
+            </button>`
+        : `<span class="control-label">Editorial note: ${this.escapeHtml(v.suggest)}</span>`;
       html += `
         <div class="violation-card severity-${v.severity}">
           <div class="violation-header">
@@ -319,10 +363,7 @@ class SlopLensApp {
           </div>
           <div class="violation-msg">${this.escapeHtml(v.message)}</div>
           <div class="violation-actions">
-            <span class="control-label">Suggested:</span>
-            <button class="replace-chip" data-index="${v.index}" data-len="${v.length}" data-suggest="${this.escapeHtml(v.suggest.split(',')[0].trim())}">
-              Use "${this.escapeHtml(v.suggest.split(',')[0].trim())}"
-            </button>
+            ${actionHtml}
           </div>
         </div>
       `;
@@ -427,13 +468,23 @@ class SlopLensApp {
   }
 
   copyToClipboard() {
-    navigator.clipboard.writeText(this.editorInput.value).then(() => {
-      const origText = this.copyBtn.innerHTML;
-      this.copyBtn.innerHTML = `<span>Copied!</span>`;
-      setTimeout(() => {
-        this.copyBtn.innerHTML = origText;
+    if (!this.copyOrigHtml) {
+      this.copyOrigHtml = this.copyBtn.innerHTML;
+    }
+    const showCopied = (label) => {
+      this.copyBtn.innerHTML = `<span>${label}</span>`;
+      clearTimeout(this.copyTimer);
+      this.copyTimer = setTimeout(() => {
+        this.copyBtn.innerHTML = this.copyOrigHtml;
       }, 1500);
-    });
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(this.editorInput.value)
+        .then(() => showCopied('Copied'))
+        .catch(() => showCopied('Copy failed'));
+    } else {
+      showCopied('Unavailable');
+    }
   }
 
   exportReport() {
